@@ -46,7 +46,7 @@ def read_text(path):
         except UnicodeError: pass
     raise ValueError("请将字幕或歌词另存为 UTF-8。")
 
-def recognize(path):
+def recognize(path,timed=False):
     from faster_whisper import WhisperModel
     model=WhisperModel(str(ROOT/"runtime/model"),device="cpu",compute_type="int8",
                        cpu_threads=min(6,os.cpu_count() or 2),local_files_only=True)
@@ -56,14 +56,20 @@ def recognize(path):
     for seg in segments:
         words=seg.words or []
         if not words and seg.text.strip():
-            yield round(seg.start*1000),round(seg.end*1000),seg.text.strip()
+            entry=(round(seg.start*1000),round(seg.end*1000),seg.text.strip())
+            yield (*entry,[]) if timed else entry
         start=None
         line=""
+        spans=[]
         for i,word in enumerate(words):
             if start is None: start=word.start
             line+=word.word
+            spans.append((round(word.start*1000),round(word.end*1000),word.word))
             if i==len(words)-1 or ((word.end-start>=5 or len(line)>40) and i<len(words)-3) or re.search(r"[。！？.!?]$",line.strip()):
-                if line.strip():yield round(start*1000),round(word.end*1000),line.strip()
+                if line.strip():
+                    entry=(round(start*1000),round(word.end*1000),line.strip())
+                    yield (*entry,spans) if timed else entry
+                spans=[]
                 start=None
                 line=""
 
@@ -136,12 +142,13 @@ def video(path,dest,auto):
                 if subhash(path)!=subhash(dest):raise ValueError("字幕数据校验失败。")
         print(msg)
 
-def tagged(path):
+def tagged(path,timed=False):
     import mutagen
     audio=mutagen.File(path)
     if not audio or not audio.tags:return ""
     for key,val in audio.tags.items():
         if key.startswith("SYLT") and val.format==2:
+            if timed:return list(val.text)
             return "\n".join("[%02d:%02d.%03d]%s"%(ms//60000,ms//1000%60,ms%1000,t) for t,ms in val.text)
     for key,val in audio.tags.items():
         if key.lower().startswith(("uslt","lyrics","syncedlyrics","unsyncedlyrics","©lyr","unsynced lyrics")):
@@ -183,6 +190,10 @@ if __name__=="__main__":
     try:
         action,path=sys.argv[1],Path(sys.argv[2])
         if action=="video":video(path,Path(sys.argv[3]),sys.argv[4]=="1")
+        elif action=="lyrics" and "--karaoke" in sys.argv:
+            sys.path.insert(0,str(ROOT/"src"))
+            import karaoke
+            karaoke.lyrics(path,Path(sys.argv[3]),companion,read_text,tagged,recognize)
         elif action=="lyrics":lyrics(path,Path(sys.argv[3]))
         elif action=="inspect":
             _,subs,sound,side=inspect(path)

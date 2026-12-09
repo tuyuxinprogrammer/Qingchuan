@@ -14,6 +14,10 @@ using Microsoft.Win32;
 using System.Collections.Generic;
 using System.Windows.Threading;
 using System.Threading;
+using System.Windows.Documents;
+using System.Globalization;
+using System.Windows.Media.Animation;
+using System.Text;
 
 class App {
     Window w;
@@ -188,9 +192,78 @@ class App {
             go.IsEnabled=pick.IsEnabled=browse.IsEnabled=format.IsEnabled=true;
         }
     }
+    sealed class LyricRow {
+        public long Start;
+        public string Text;
+        public List<Tuple<long,long,string>> Parts=new List<Tuple<long,long,string>>();
+        public static LyricRow Read(string line) {
+            string[] fields=line.Split('\t');
+            long ms;
+            if(fields.Length<2||!long.TryParse(fields[0],out ms))return null;
+            var row=new LyricRow{Start=ms};
+            var text=new StringBuilder();
+            foreach(string field in fields.Skip(1)){
+                var pieces=field.Split(',');
+                long a,b;
+                if(pieces.Length!=3||!long.TryParse(pieces[0],out a)||!long.TryParse(pieces[1],out b))return null;
+                string t=Encoding.UTF8.GetString(Convert.FromBase64String(pieces[2]));
+                row.Parts.Add(Tuple.Create(a,b,t));text.Append(t);
+            }
+            row.Text=text.ToString();
+            return row;
+        }
+    }
+    sealed class KaraokeLine {
+        readonly List<Run> chars=new List<Run>();
+        readonly List<double> starts=new List<double>(),ends=new List<double>();
+        readonly Brush sung,pending,accent;
+        readonly TextBlock view;
+        int last=-2;
+        bool active;
+        public KaraokeLine(TextBlock block,Brush blue,Brush gray,Brush pale){
+            view=block;sung=blue;pending=gray;accent=pale;
+        }
+        public void Show(LyricRow row,double begin,double end) {
+            view.Inlines.Clear();chars.Clear();starts.Clear();ends.Clear();last=-2;
+            if(row==null){view.Text=" ";return;}
+            for(int j=0;j<row.Parts.Count;j++){
+                var p=row.Parts[j];
+                if(p.Item1==-2){view.Inlines.Add(new Run(p.Item3){Foreground=pending,FontSize=16});continue;}
+                double a=p.Item1<0?begin:p.Item1;
+                double next=j+1<row.Parts.Count&&row.Parts[j+1].Item1>=0?row.Parts[j+1].Item1:end;
+                double b=p.Item2>a?Math.Min(p.Item2,next):next;
+                var units=StringInfo.ParseCombiningCharacters(p.Item3);
+                int count=0;
+                foreach(int k in units)if(!Char.IsWhiteSpace(p.Item3,k)&&!Char.IsPunctuation(p.Item3,k))count++;
+                int n=0;
+                for(int i=0;i<units.Length;i++){
+                    int k=units[i];
+                    var run=new Run(p.Item3.Substring(k,(i+1<units.Length?units[i+1]:p.Item3.Length)-k)){Foreground=pending};
+                    view.Inlines.Add(run);
+                    bool skip=Char.IsWhiteSpace(p.Item3,k)||Char.IsPunctuation(p.Item3,k);
+                    int total=count>0?count:units.Length;
+                    double step=Math.Max(1,b-a)/total;
+                    starts.Add(a+n*step);
+                    if(!skip||count==0)n++;
+                    ends.Add(a+n*step);chars.Add(run);
+                }
+            }
+        }
+        public void Paint(double position) {
+            int current=starts.FindLastIndex(x=>x<=position);
+            bool on=current>=0&&position<ends[current];
+            if(current==last&&on==active)return;
+            for(int i=0;i<chars.Count;i++){
+                chars[i].Foreground=i<=current?sung:pending;
+                chars[i].Background=on&&i==current?accent:null;
+                chars[i].TextDecorations=on&&i==current?TextDecorations.Underline:null;
+            }
+            last=current;active=on;
+        }
+    }
     void LyricPanel(Window dialog,Grid area,MediaElement media,TextBlock info,string path) {
         var token=new CancellationTokenSource();
-        var rows=new List<KeyValuePair<long,string>>();
+        var rows=new List<LyricRow>();
         var layout=new DockPanel{Margin=new Thickness(12)};
         area.Children.Add(layout);
         var label=new TextBlock{Text="正在查找歌词…",Foreground=(Brush)w.Resources["Muted"],HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,3,0,10)};
@@ -209,7 +282,10 @@ class App {
         }
         bool updating=false,closed=false;
         int previous=-99;
-        var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
+        var highlight=new KaraokeLine(texts[2],(Brush)w.Resources["Blue"],(Brush)w.Resources["Muted"],(Brush)w.Resources["Pale"]);
+        var slide=new TranslateTransform();
+        box.RenderTransform=slide;
+        var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(30)};
         seek.ValueChanged+=(s,e)=>{if(!updating&&seek.IsEnabled)media.Position=TimeSpan.FromMilliseconds(seek.Value);};
         timer.Tick+=(s,e)=>{
             if(!media.NaturalDuration.HasTimeSpan)return;
@@ -220,27 +296,35 @@ class App {
             if(!seek.IsMouseCaptureWithin)seek.Value=pos;
             updating=false;
             if(rows.Count==0)return;
-            int index=rows[0].Key<0?Math.Min(rows.Count-1,(int)(pos*rows.Count/length)):rows.FindLastIndex(x=>x.Key<=pos);
-            if(previous==index)return;
-            previous=index;
-            for(int i=0;i<5;i++){
-                int j=index+i-2;
-                texts[i].Text=j>=0&&j<rows.Count?rows[j].Value:" ";
+            bool plain=rows[0].Start<0;
+            int index=plain?Math.Min(rows.Count-1,(int)(pos*rows.Count/length)):rows.FindLastIndex(x=>x.Start<=pos);
+            if(previous!=index){
+                if(previous+1==index&&SystemParameters.ClientAreaAnimation)
+                    slide.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(24,0,TimeSpan.FromMilliseconds(180)){
+                        EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseOut}});
+                previous=index;
+                for(int i=0;i<5;i++){
+                    if(i==2)continue;
+                    int j=index+i-2;
+                    texts[i].Text=j>=0&&j<rows.Count?rows[j].Text:" ";
+                }
+                double a=index<0?0:plain?index*length/rows.Count:rows[index].Start;
+                double b=plain?(index+1)*length/rows.Count:index+1<rows.Count?rows[index+1].Start:length;
+                highlight.Show(index<0?null:rows[index],a,b);
             }
+            highlight.Paint(pos);
         };
         string fallback=path==result?source:path;
         bool instrumental=path==result&&backing.IsChecked==true;
         dialog.Loaded+=async (s,e)=>{
             timer.Start();
             try {
-                await Task.Run(()=>Engine.Captions("lyrics",path,"\""+fallback+"\""+(instrumental?" --backing":""),line=>{
+                await Task.Run(()=>Engine.Captions("lyrics",path,"\""+fallback+"\" --karaoke"+(instrumental?" --backing":""),line=>{
+                    var row=LyricRow.Read(line);
                     dialog.Dispatcher.BeginInvoke(new Action(()=>{
                         if(closed)return;
-                        int tab=line.IndexOf('\t');long ms;
-                        if(tab<0){label.Text=line;return;}
-                        if(long.TryParse(line.Substring(0,tab),out ms)){
-                            rows.Add(new KeyValuePair<long,string>(ms,line.Substring(tab+1)));previous=-99;
-                        }
+                        if(row==null){label.Text=line;return;}
+                        rows.Add(row);previous=-99;
                     }));
                 },token.Token));
                 if(!closed&&rows.Count==0)label.Text=instrumental?"伴奏试听 · 可在原曲旁放置同名 LRC 跟唱":"未识别到歌词，可在歌曲旁放置同名 LRC 文件";

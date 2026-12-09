@@ -2,7 +2,7 @@
 
 # 轻传 · QingZhuan
 
-**轻转是一款 Windows 本地文件转换器，支持内容校验、自动字幕、同步歌词和伴奏提取。**
+**轻转是一款 Windows 本地文件转换器，支持内容校验、自动字幕、逐字跟唱和伴奏提取。**
 
 ![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)
 ![C%23 WPF](https://img.shields.io/badge/C%23-WPF-512BD4)
@@ -28,7 +28,7 @@
 在 PowerShell 中运行以下命令。也可以通过 GitHub 的 **Code → Download ZIP** 下载源码，解压后在项目根目录执行最后两行。
 
 ```powershell
-git clone https://github.com/tuyuxinprogrammer/-.git QingZhuan
+git clone https://github.com/tuyuxinprogrammer/Qingchuan.git QingZhuan
 cd QingZhuan
 .\setup.ps1
 .\轻转.exe
@@ -70,6 +70,18 @@ cd QingZhuan
 - 勾选「提取伴奏（去人声）」，选择 WAV 或 FLAC，点击「开始提取伴奏」。输出为 44.1 kHz 立体声，文件名追加「 - 伴奏」，可中途取消。
 - 语音识别可能出错。AI 分离会改变音频，可能残留人声或削弱乐器。伴奏输出只核对采样率、声道和采样数。
 
+### 逐字跟唱
+
+播放时已唱部分变蓝，当前字带下划线和浅色底，后面的字保持灰色。暂停和拖动进度会同步更新歌词。将同名的增强 LRC、明文 YRC 或明文 QRC 放在歌曲旁。也支持内嵌 SYLT。以下示例可保存为 UTF-8 编码的 `歌曲.lrc`，与 `歌曲.ogg` 放在同一目录。
+
+```text
+[00:01.60]<00:01.60>听<00:01.82>见<00:02.02>远<00:02.25>方<00:02.60>的<00:02.88>海<00:03.25>
+```
+
+逐字时间戳直接控制高亮。只有整句或整词时间时，程序在相应区间内估算各字进度。没有时间戳的纯文本按总时长估算，自动识别结果使用 Whisper 的词级时间。加密歌词文件无法直接读取。
+
+<img src="docs/karaoke.png" width="600" alt="逐字跟唱，当前唱到方字">
+
 | 快捷键 | 操作 |
 | --- | --- |
 | Ctrl + O | 选择文件 |
@@ -90,6 +102,7 @@ cd QingZhuan
 ```powershell
 .\src\build.ps1
 .\tests\smoke.ps1
+python -B tests/test_karaoke.py
 ```
 
 冒烟测试在 `work` 里生成测试素材，覆盖图片、音频、视频外挂字幕、压缩包、源文件保护和同名输出。需要支持 libx264 的 FFmpeg。测试不下载 AI 模型。
