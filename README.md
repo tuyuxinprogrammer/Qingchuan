@@ -1,8 +1,8 @@
 <div align="center">
 
-# 轻转 · QingZhuan
+# 轻传 · QingZhuan
 
-**一个在 Windows 本机运行的文件转换器，支持内容校验、自动字幕、同步歌词和伴奏提取。**
+**轻转是一款 Windows 本地文件转换器，支持内容校验、自动字幕、同步歌词和伴奏提取。**
 
 ![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)
 ![C%23 WPF](https://img.shields.io/badge/C%23-WPF-512BD4)
@@ -28,7 +28,7 @@
 在 PowerShell 中运行以下命令。也可以通过 GitHub 的 **Code → Download ZIP** 下载源码，解压后在项目根目录执行最后两行。
 
 ```powershell
-git clone https://github.com/tuyuxinprogrammer/QingZhuan.git
+git clone https://github.com/tuyuxinprogrammer/-.git QingZhuan
 cd QingZhuan
 .\setup.ps1
 .\轻转.exe
