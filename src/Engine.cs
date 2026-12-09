@@ -188,6 +188,10 @@ static class Engine {
         }
     }
     public static string ConvertFile(string f,string folder,string ext,Action<string> status,string key=null,bool autoSub=true,Action<string> report=null) {
+        return ConvertWithLanguage(f,folder,ext,status,key,autoSub,report,"auto");
+    }
+    public static string ConvertWithLanguage(string f,string folder,string ext,Action<string> status,string key,bool autoSub,Action<string> report,string language) {
+        if(!Regex.IsMatch(language,"^(auto|zh-CN|en|ja|ko|fr|de|es)$"))throw new Exception("无效的字幕语言");
         if(!Choices(f).Contains(ext)) throw new Exception("请选择有效的输出格式。");
         var name=Path.GetFileName(f);
         string stem=name.Substring(0,name.Length-Ext(f).Length-1);
@@ -216,7 +220,7 @@ static class Engine {
                     if(!before.SequenceEqual(Archive.Manifest(temp))) throw new Exception("文件名、目录或内容发生变化，已放弃输出。");
                 } else if(k==2) {
                     status(autoSub?"正在处理字幕并校验音视频，语音识别可能需要几分钟…":"正在转换并核对原始轨道…");
-                    string summary=Captions("video",f,Q(temp)+(autoSub?" 1":" 0"));
+                    string summary=Captions("video",f,Q(temp)+(autoSub?" 1 ":" 0 ")+language);
                     if(report!=null)report(summary);
                 } else Media(f,temp,k,ext,status);
                 string path=Path.Combine(folder,stem+"."+ext);

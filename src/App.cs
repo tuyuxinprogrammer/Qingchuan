@@ -26,6 +26,7 @@ class App {
     ComboBox format;
     Border zone;
     CheckBox autoSub,backing;
+    ComboBox subLang;
     CancellationTokenSource separation;
     bool loading;
     string videoStatus;
@@ -101,8 +102,9 @@ class App {
             source=file.FullName;
             bool video=Engine.Kind(source)==2;
             videoStatus="正在检测字幕";
-            autoSub.Visibility=video?Visibility.Visible:Visibility.Collapsed;
-            autoSub.IsChecked=true;
+            subLang.SelectedIndex=0;
+            Find<DockPanel>("SubPanel").Visibility=video?Visibility.Visible:Visibility.Collapsed;
+            autoSub.Visibility=Visibility.Visible;autoSub.IsChecked=true;subLang.IsEnabled=true;
             title.Text=file.Name;
             title.ToolTip=source;
             double size=file.Length;
@@ -151,6 +153,9 @@ class App {
             return;
         }
         if(needsKey&&keyFile==null){OpenQM();return;}
+        string language=Engine.Kind(source)==2&&autoSub.IsChecked==true?(string)((ComboBoxItem)subLang.SelectedItem).Tag:"auto";
+        if(language!="auto"&&MessageBox.Show(w,"翻译仅将字幕文字发送给 MyMemory，音视频留在本机。请勿发送敏感内容。是否继续？","翻译字幕",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        subLang.IsEnabled=false;
         busy=true;
         bool extract=backing.IsChecked==true;
         backing.IsEnabled=false;
@@ -172,7 +177,7 @@ class App {
             if(extract)
                 result=await Task.Run(()=>Engine.Instrumental(source,directory,target,progress,keyFile,separation.Token));
             else
-                result=await Task.Run(()=>Engine.ConvertFile(source,directory,target,progress,keyFile,addSubs,s=>summary=s));
+                result=await Task.Run(()=>Engine.ConvertWithLanguage(source,directory,target,progress,keyFile,addSubs,s=>summary=s,language));
             note.Text=(extract?"伴奏已提取":summary==""?"校验通过":summary+" · 校验通过")+"，已保存 "+Path.GetFileName(result);
             note.ToolTip=result;
             go.Content="在文件夹中显示";
@@ -187,7 +192,7 @@ class App {
             busy=false;
             if(separation!=null){separation.Dispose();separation=null;}
             backing.IsEnabled=true;
-            autoSub.IsEnabled=true;
+            autoSub.IsEnabled=true;subLang.IsEnabled=autoSub.IsChecked==true;
             Find<Button>("KeyFile").IsEnabled=true;
             go.IsEnabled=pick.IsEnabled=browse.IsEnabled=format.IsEnabled=true;
         }
@@ -427,6 +432,8 @@ class App {
         w.Activated+=(s,e)=>Theme();
         go=Find<Button>("Go");pick=Find<Button>("Pick");browse=Find<Button>("Browse");
         autoSub=Find<CheckBox>("AutoSub");
+        subLang=Find<ComboBox>("SubLang");
+        subLang.SelectionChanged+=(s,e)=>{if(source!=null&&!busy)Reset();};
         backing=Find<CheckBox>("Backing");
         RoutedEventHandler toggleBacking=(s,e)=>{
             if(loading||busy||source==null)return;
@@ -434,7 +441,7 @@ class App {
             Reset();
         };
         backing.Checked+=toggleBacking;backing.Unchecked+=toggleBacking;
-        RoutedEventHandler changed=(s,e)=>{if(source!=null&&!busy)Reset();};autoSub.Checked+=changed;autoSub.Unchecked+=changed;
+        RoutedEventHandler changed=(s,e)=>{subLang.IsEnabled=autoSub.IsChecked==true;if(source!=null&&!busy)Reset();};autoSub.Checked+=changed;autoSub.Unchecked+=changed;
         original=Find<Button>("Original");output=Find<Button>("Output");
         Find<Button>("KeyFile").Click+=(s,e)=>ChooseKey();
         original.Click+=(s,e)=>Preview(source);output.Click+=(s,e)=>Preview(result);

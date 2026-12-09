@@ -106,7 +106,15 @@
   </Border>
   <StackPanel Grid.Row="3" Margin="3,11,3,13">
    <CheckBox Name="Backing" Visibility="Collapsed" Foreground="{DynamicResource Ink}" VerticalContentAlignment="Center" Margin="0,0,0,5" Content="提取伴奏（去人声）" ToolTip="在本机分离人声和乐器，另存为 WAV 或 FLAC"/>
-   <CheckBox Name="AutoSub" Visibility="Collapsed" IsChecked="True" Foreground="{DynamicResource Ink}" VerticalContentAlignment="Center" Margin="0,0,0,5" Content="没有字幕轨时自动补字幕" ToolTip="优先同名字幕，其次本地语音识别。已有画面硬字幕时可关闭。"/>
+   <DockPanel Name="SubPanel" Visibility="Collapsed" Margin="0,0,0,4">
+   <ComboBox DockPanel.Dock="Right" Name="SubLang" SelectedIndex="0" Width="156" Height="32" VerticalContentAlignment="Center" AutomationProperties.Name="字幕语言">
+    <ComboBoxItem Tag="auto">自动 · 原语言</ComboBoxItem>
+    <ComboBoxItem Tag="zh-CN">简体中文</ComboBoxItem><ComboBoxItem Tag="en">英语</ComboBoxItem>
+    <ComboBoxItem Tag="ja">日语</ComboBoxItem><ComboBoxItem Tag="ko">韩语</ComboBoxItem>
+    <ComboBoxItem Tag="fr">法语</ComboBoxItem><ComboBoxItem Tag="de">德语</ComboBoxItem><ComboBoxItem Tag="es">西班牙语</ComboBoxItem>
+   </ComboBox>
+   <CheckBox Name="AutoSub" Visibility="Collapsed" IsChecked="True" Foreground="{DynamicResource Ink}" VerticalContentAlignment="Center" Margin="0,0,0,5" Content="添加字幕" VerticalAlignment="Center" ToolTip="优先同名字幕，其次本地语音识别。已有画面硬字幕时可关闭。"/>
+   </DockPanel>
    <TextBlock Name="Note" FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="42" Text="全程在本机处理，校验通过后另存为新文件。"/>
   </StackPanel>
   <Button Grid.Row="4" Name="Go" IsDefault="True" Foreground="White" Background="#0063D8" Height="48" FontWeight="SemiBold" FontSize="16" Content="开始转换" IsEnabled="False"/>

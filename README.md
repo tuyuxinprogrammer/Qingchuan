@@ -2,7 +2,7 @@
 
 # 轻传 · QingZhuan
 
-**轻转是一款 Windows 本地文件转换器，支持内容校验、自动字幕、逐字跟唱和伴奏提取。**
+**轻转支持 Windows、Android 和 iPhone，可在本机转换文件、添加字幕和播放逐字歌词。Windows 版还支持内容校验和伴奏提取。**
 
 ![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)
 ![C%23 WPF](https://img.shields.io/badge/C%23-WPF-512BD4)
@@ -15,6 +15,16 @@
 <img src="docs/audio.png" width="46%" alt="音频转换和提取伴奏选项">
 
 </div>
+
+## 手机版
+
+- [安卓 APK 下载](https://github.com/tuyuxinprogrammer/Qingchuan/releases/download/mobile-v1.0.0/Qingchuan-Android.apk) · [iPhone / 浏览器版](https://tuyuxinprogrammer.github.io/Qingchuan/) · [使用说明与构建](mobile/README.md)
+- 安卓 9 及以上可安装 APK。iPhone 用 Safari 打开网页，点击分享菜单里的「添加到主屏幕」。手机端有独立的功能范围，不依赖 Windows 程序。
+
+<img src="docs/mobile-lyrics.png" width="38%" alt="手机逐字跟唱、背景透明度、字号与颜色选项"> <img src="docs/mobile-subs.png" width="38%" alt="手机版选择字幕语言并导入外挂字幕">
+
+## Windows 版
+
 
 拖入一个文件，选好格式和保存位置，点击「开始转换」。轻转默认把结果保存在原文件旁，同名文件自动加序号。常规转换先生成临时文件，校验通过后才保存结果。
 
@@ -62,7 +72,7 @@ cd QingZhuan
 
 轻转优先保留已有字幕轨。没有字幕轨时，先寻找同目录的同名 SRT、ASS、SSA 或 VTT 文件，例如 `课堂.mp4` 可搭配 `课堂.zh.srt`。找不到外挂字幕时，使用本地 Whisper 转写首条音轨，生成可关闭的原语言字幕。无音轨或未识别到语音时会给出提示。
 
-画面里直接印上的硬字幕不会被识别，遇到此类视频请关闭自动补字幕。推荐选 MKV 并在支持字幕轨的播放器中查看。
+添加字幕时可选择简体中文、英语、日语、韩语、法语、德语或西班牙语。默认自动识别并保留原语言。选择翻译时会提示在线服务的使用范围。画面里直接印上的硬字幕不会被识别，遇到此类视频请关闭自动补字幕。推荐选 MKV 并在支持字幕轨的播放器中查看。
 
 ### 同步歌词与伴奏
 
@@ -93,7 +103,7 @@ cd QingZhuan
 
 仅处理你有权转换的内容。内置适配器支持部分 QMC、MGG、MFLAC 文件。某些 MusicEx 或 STag 文件需要与该曲目匹配的本地 EKey，无法仅凭扩展名判断能否转换。
 
-轻转自身的媒体处理在本机完成。可选的第三方 QM Unlock 未随仓库分发，只有手动安装并确认打开时才会启动。该程序可能读取 QQ 音乐登录状态并联网，详见[第三方说明](THIRD_PARTY.md)。请勿将账号凭据、密钥库、私人音视频或含个人路径的截图提交到仓库。
+音视频在本机处理。选择翻译字幕且确认后，仅字幕文字会发送到 MyMemory。可选的第三方 QM Unlock 未随仓库分发，只有手动安装并确认打开时才会启动。该程序可能读取 QQ 音乐登录状态并联网，详见[第三方说明](THIRD_PARTY.md)。请勿将账号凭据、密钥库、私人音视频或含个人路径的截图提交到仓库。
 
 ## 开发与测试
 

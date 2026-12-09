@@ -19,3 +19,7 @@ The repository does not redistribute the following binaries or model weights. Th
 | [QM Unlock](https://github.com/mary20050520/qmunlock) | Optional independent desktop app. The launcher looks for `QM Unlock/qmunlock-desktop.exe` and requests confirmation. The third-party application can access local login state and use the network. |
 
 Review the terms of the dependencies and weights before distributing a bundled build. Model checksums and download locations are recorded in [setup.ps1](setup.ps1).
+
+## Mobile distribution
+
+The Android package and gh-pages deployment additionally include separate FFmpeg WebAssembly, Transformers.js, ONNX Runtime, Whisper and fflate distributions. See [mobile notices](mobile/web/NOTICE.txt) for upstream source and licensing. Optional subtitle translation uses MyMemory only after confirmation.

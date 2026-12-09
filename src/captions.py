@@ -84,7 +84,7 @@ def caption_text(path,index):
     s=run("ffmpeg","-nostdin","-protocol_whitelist","file,pipe","-i",path,"-map","0:s:"+str(index),"-f","srt","-")
     return re.sub(r"\s+","",re.sub(r"(?m)^\d+\r?\n\d\d:.*?-->.*?$|<[^>]+>|\{\\[^}]+\}","",s))
 
-def video(path,dest,auto):
+def video(path,dest,auto,target="auto"):
     items,subs,sound,side=inspect(path)
     av=lambda ss:[s for s in ss if s["codec_type"] in ("audio","video")]
     if not any(s["codec_type"]=="video" for s in items):raise ValueError("没有找到视频轨道。")
@@ -112,11 +112,25 @@ def video(path,dest,auto):
                     msg="已生成语音字幕"
                 else:msg="未识别到语音，未添加字幕"
             else:msg="无音轨，未添加字幕"
+        lang=None
+        if auto and target!="auto" and (added or subs):
+            sys.path.insert(0,str(ROOT/"src"))
+            from subtranslate import translate,LANGS
+            raw=run("ffmpeg","-nostdin","-protocol_whitelist","file,pipe","-i",added or path,"-map","0:s:0","-f","srt","-")
+            translated,changed=translate(raw,target)
+            if changed:
+                added=Path(tmp)/"translated.srt"
+                added.write_text(translated,encoding="utf8")
+                msg="已添加译文字幕"
+                lang=LANGS[target]
         if added:opts+=["-protocol_whitelist","file,pipe","-i",added]
         opts+=["-map","0"]
         if added:opts+=["-map","1:s:0"]
         opts+=["-c","copy"]
-        if added:opts+=["-c:s:0",codec,"-disposition:s:0","default"]
+        if added:
+            idx=str(len(subs))
+            opts+=["-c:s:"+idx,codec,"-disposition:s:"+idx,"default"]
+            if lang:opts+=["-metadata:s:s:"+idx,"language="+lang]
         for i,sub in enumerate(subs):
             old=sub["codec_name"]
             if (ext==".mkv" and old=="mov_text") or (ext!=".mkv" and old!=codec):
@@ -132,7 +146,7 @@ def video(path,dest,auto):
         if len(after)!=len(subs)+int(bool(added)):raise ValueError("字幕轨数校验失败。")
         if added:
             text=caption_text(added,0)
-            if not text or text!=caption_text(dest,0):raise ValueError("新增字幕内容校验失败。")
+            if not text or text!=caption_text(dest,len(subs)):raise ValueError("新增字幕内容校验失败。")
         for i in range(len(subs)):
             if i in converted:
                 if caption_text(path,i)!=caption_text(dest,i):raise ValueError("转换后的字幕文本不一致。")
@@ -189,7 +203,7 @@ def lyrics(path,original):
 if __name__=="__main__":
     try:
         action,path=sys.argv[1],Path(sys.argv[2])
-        if action=="video":video(path,Path(sys.argv[3]),sys.argv[4]=="1")
+        if action=="video":video(path,Path(sys.argv[3]),sys.argv[4]=="1",sys.argv[5] if len(sys.argv)>5 else "auto")
         elif action=="lyrics" and "--karaoke" in sys.argv:
             sys.path.insert(0,str(ROOT/"src"))
             import karaoke

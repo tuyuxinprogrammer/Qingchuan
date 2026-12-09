@@ -29,3 +29,9 @@ __pycache__/
 *.srt
 *.zip
 *.7z
+
+*.p12
+*.jks
+*.apk
+*.idsig
+**/signing.xml
